@@ -9,7 +9,7 @@ Table::Table(std::vector<std::string> r)
 	rows.push_back(r);
 }
 
-std::vector<std::vector<std::string>> Table::_rows()
+std::vector<std::vector<std::string>> Table::_rows() const
 {
 	return this->rows;
 }

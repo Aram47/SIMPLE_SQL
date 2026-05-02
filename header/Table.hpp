@@ -13,7 +13,7 @@ public:
 	Table();
 	Table(std::vector<std::string> arr);
 
-	std::vector<std::vector<std::string>> _rows();
+	std::vector<std::vector<std::string>> _rows() const;
 
 	bool insert(std::vector<std::string> arr);
 	Table select();

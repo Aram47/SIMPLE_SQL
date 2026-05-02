@@ -1,7 +1,26 @@
 #include "../header/SQL.hpp"
 #include <algorithm>
 
-SQL::SQL() {}
+SQL::SQL() : persistence("data")
+{
+	persistence.initialize();
+	load_all_tables();
+}
+
+void SQL::load_all_tables()
+{
+	std::vector<std::string> table_names = persistence.get_all_table_names();
+	for (const auto &table_name : table_names)
+	{
+		Table *loaded_table = persistence.load_table_json(table_name);
+		if (loaded_table)
+		{
+			tables[table_name] = *loaded_table;
+			delete loaded_table;
+			std::cout << "Loaded table: " << table_name << std::endl;
+		}
+	}
+}
 
 void SQL::start()
 {
@@ -162,6 +181,8 @@ void SQL::run_command(std::vector<std::string> arr)
 		if (table)
 		{
 			table->delete_from();
+			// Persist changes
+			persistence.save_table_both(name, *table);
 			std::cout << "All rows deleted successfully\n";
 		}
 		else
@@ -185,6 +206,8 @@ void SQL::run_command(std::vector<std::string> arr)
 			std::string key2 = arr[4];
 			std::string current_value = arr[5];
 			table->update_set(key1, current_value, new_value);
+			// Persist changes
+			persistence.save_table_both(name, *table);
 			std::cout << "Rows updated successfully\n";
 		}
 		else
@@ -206,6 +229,8 @@ void SQL::run_command(std::vector<std::string> arr)
 			std::vector<std::string> values(arr.begin() + 4, arr.end());
 			if (table->insert(values))
 			{
+				// Persist changes
+				persistence.save_table_both(name, *table);
 				std::cout << "Row inserted successfully\n";
 			}
 		}
@@ -227,6 +252,8 @@ int SQL::create_table(std::vector<std::string> arr, std::string name)
 		return 1; // Table already exists
 	}
 	tables[name] = Table(arr);
+	// Persist the new table
+	persistence.save_table_both(name, tables[name]);
 	return 0; // Table created successfully
 }
 
@@ -235,6 +262,8 @@ bool SQL::drop_table(std::string name)
 	auto it = tables.find(name);
 	if (it != tables.end())
 	{
+		// Delete from disk before removing from memory
+		persistence.delete_table_files(name);
 		tables.erase(it);
 		return true; // Table dropped successfully
 	}

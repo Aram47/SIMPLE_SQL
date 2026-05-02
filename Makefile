@@ -8,5 +8,8 @@ all:
 run:
 	./sql
 
+delete:
+	rm -f sql
+
 clean:
 	rm -rf sql data/
